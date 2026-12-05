@@ -17,6 +17,8 @@ search page:
     collapse/expand albums
     click on artist to search that artist
 
+Rotate screen loses info, current song?
+
 add synced lyrics
     see gemini; implement LRC
     use lrcgenerator.com in parallel with VLC to generate .lrc file

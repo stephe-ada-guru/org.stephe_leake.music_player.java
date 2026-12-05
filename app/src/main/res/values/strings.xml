@@ -43,6 +43,7 @@
   <string name="note_play_before">Play Before</string>
   <string name="note_other">Other</string>
   <string name="note_volume">Volume</string>
+  <string name="volume_at_maximum">volume is already at maximum</string>
   <string name="note_want_more">Want More</string>
 
   <!-- menu -->
@@ -144,6 +145,13 @@
   <string name="text_scale_title">text scale</string>
   <string name="text_scale_summary">relative size of text</string>
   <string name="text_scale_dialog_title">set text scale</string>
+
+  <string name="default_volume_key">default_volume</string>
+  <string name="default_volume_default">-10</string>
+  <string name="default_volume_title">default volume (dB)</string>
+  <string name="default_volume_summary">Volume for files with no REPLAYGAIN_TRACK_GAIN tag, in dB; a negative integer. A track gain tag is added to this, up to a maximum of 0 dB.</string>
+  <string name="default_volume_invalid">default volume must be a negative integer (dB)</string>
+  <string name="default_volume_dialog_title">set default volume (dB)</string>
   <string name="voice">voice control</string>
 
   <!-- Do not translate, but may be locale-dependent. -->

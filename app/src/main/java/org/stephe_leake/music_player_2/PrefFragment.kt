@@ -19,6 +19,7 @@
 package org.stephe_leake.music_player_2
 
 import android.os.Bundle
+import android.widget.Toast
 import androidx.preference.PreferenceFragmentCompat
 
 class PrefFragment : PreferenceFragmentCompat()
@@ -26,5 +27,15 @@ class PrefFragment : PreferenceFragmentCompat()
    override fun onCreatePreferences(savedInstanceState: Bundle?, rootKey: String?)
    {
        setPreferencesFromResource(R.xml.preferences, rootKey)
+
+       // Reject a bad value here, where the user can fix it, rather than
+       // when it is used.
+       findPreference<androidx.preference.Preference>(getString(R.string.default_volume_key))
+          ?.setOnPreferenceChangeListener { _, newValue ->
+             val valid = ReplayGain.parseDefaultVolumeDb(newValue.toString()) != null
+             if (!valid)
+                Toast.makeText(requireContext(), R.string.default_volume_invalid, Toast.LENGTH_LONG).show()
+             valid
+          }
    }
 }

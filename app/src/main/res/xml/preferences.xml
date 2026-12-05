@@ -111,6 +111,14 @@ write to the Free Software Foundation, 51 Franklin Street, Suite
         app:summary="@string/text_scale_summary"
         app:dialogTitle="@string/text_scale_dialog_title" />
 
+    <androidx.preference.EditTextPreference
+        app:key="@string/default_volume_key"
+        app:defaultValue="@string/default_volume_default"
+        android:numeric="signed"
+        app:title="@string/default_volume_title"
+        app:summary="@string/default_volume_summary"
+        app:dialogTitle="@string/default_volume_dialog_title" />
+
   </androidx.preference.PreferenceCategory>
 
 </androidx.preference.PreferenceScreen>

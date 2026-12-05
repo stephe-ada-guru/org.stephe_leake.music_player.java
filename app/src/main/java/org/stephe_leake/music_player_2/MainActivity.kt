@@ -55,6 +55,7 @@ import android.widget.CheckBox
 import android.widget.EditText
 import android.widget.LinearLayout
 import android.widget.TextView
+import android.widget.Toast
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.activity.viewModels
 import androidx.annotation.OptIn
@@ -775,9 +776,8 @@ class MainActivity : AppCompatActivity(), SharedPreferences.OnSharedPreferenceCh
 
    fun writeNote(msg : String)
    {
-      val index = mediaController!!.currentMediaItemIndex
-
-      if (index > 0 && mediaController!!.playlistName != null)
+      // currentMediaItemIndex is 0 for the first song, and also when the playlist is empty.
+      if (mediaController!!.currentMediaItem != null && mediaController!!.playlistName != null)
          {
             val category : String = mediaController!!.playlistName!!
             val noteFileName = utils.notesFileName(category)
@@ -791,8 +791,24 @@ class MainActivity : AppCompatActivity(), SharedPreferences.OnSharedPreferenceCh
          }
    }
    
+   // Add volumeButtonGainDb to the current volume, for this track only;
+   // PlayService resets the volume when the next track starts.
+   private fun boostVolume()
+   {
+      val player = mediaController!!
+      val old    = player.volume
+
+      if (old >= 1.0f)
+         Toast.makeText(this, R.string.volume_at_maximum, Toast.LENGTH_SHORT).show()
+      else
+         player.volume = ReplayGain.boostedVolume(old, ReplayGain.volumeButtonGainDb)
+   }
+
    fun onClickNote(v : View)
    {
+      if (v.id == R.id.note_volume)
+         boostVolume()
+
       writeNote((v as Button).text as String)
    }
    

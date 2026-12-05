@@ -25,8 +25,11 @@ import android.media.AudioFocusRequest
 import android.media.AudioManager
 import androidx.media3.common.AudioAttributes
 import androidx.media3.common.C
+import androidx.media3.common.MediaItem
 import androidx.media3.common.Player
+import androidx.media3.common.Tracks
 import androidx.media3.exoplayer.ExoPlayer
+import androidx.preference.PreferenceManager
 import androidx.media3.session.MediaSessionService
 import androidx.media3.session.MediaSession
 
@@ -40,6 +43,47 @@ class PlayService : MediaSessionService()
 
    override fun onGetSession(controllerInfo: MediaSession.ControllerInfo): MediaSession? =
       mediaSession
+
+   ///// Volume
+
+   private fun defaultVolumeDb() : Double
+   // The default_volume preference, in dB (< 0)
+   {
+      val prefs = PreferenceManager.getDefaultSharedPreferences(this)
+      val text  = prefs.getString(
+         getString(R.string.default_volume_key), getString(R.string.default_volume_default))!!
+
+      // PrefFragment rejects invalid values, so this should not happen; it
+      // could for a value stored before that check existed.
+      val db = ReplayGain.parseDefaultVolumeDb(text)
+      if (db == null)
+      {
+         utils.errorLog("invalid default_volume preference: $text")
+         return getString(R.string.default_volume_default).toDouble()
+      }
+      return db.toDouble()
+   }
+
+   // ExoPlayer.setVolume cannot boost above 1.0, so every file plays at
+   // default_volume (attenuated) unless it has a TXXX:REPLAYGAIN_TRACK_GAIN
+   // tag, which is added to default_volume.
+   private fun applyDefaultVolume()
+   {
+      player.volume = ReplayGain.volume(defaultVolumeDb(), 0.0)
+   }
+
+    private fun applyTrackGain(tracks : Tracks)
+   {
+      // A local file has one selected audio group with one format; groups
+      // and formats beyond the first are alternatives (adaptive streaming).
+      val gain = tracks.groups
+         .firstOrNull { it.type == C.TRACK_TYPE_AUDIO && it.isSelected }
+         ?.getTrackFormat(0)?.metadata
+         ?.let { ReplayGain.trackGainDb(it) }
+
+      if (gain != null)
+         player.volume = ReplayGain.volume(defaultVolumeDb(), gain)
+   }
 
    ///// Lifecycle
 
@@ -80,7 +124,19 @@ class PlayService : MediaSessionService()
          .setOnAudioFocusChangeListener { focusChange -> audioFocusHandler.onFocusChange(focusChange) }
          .build()
 
+      applyDefaultVolume()
+
       player.addListener(object : Player.Listener {
+         // Reset first, so a boosted track's volume does not carry over;
+         // onTracksChanged then applies the new track's gain, if any.
+         override fun onMediaItemTransition(mediaItem: MediaItem?, reason: Int) {
+            applyDefaultVolume()
+         }
+
+         override fun onTracksChanged(tracks: Tracks) {
+            applyTrackGain(tracks)
+         }
+
          override fun onIsPlayingChanged(isPlaying: Boolean) {
             if (isPlaying) {
                audioManager.requestAudioFocus(audioFocusRequest)
