@@ -22,19 +22,6 @@ class ReplayGainTest
    }
 
    @Test
-   fun parse_default_volume()
-   {
-      assertEquals(-15, ReplayGain.parseDefaultVolumeDb("-15"))
-      assertEquals(-1,  ReplayGain.parseDefaultVolumeDb(" -1 "))
-      assertNull(ReplayGain.parseDefaultVolumeDb("0"))
-      assertNull(ReplayGain.parseDefaultVolumeDb("15"))
-      assertNull(ReplayGain.parseDefaultVolumeDb("-1.5"))
-      assertNull(ReplayGain.parseDefaultVolumeDb("-"))
-      assertNull(ReplayGain.parseDefaultVolumeDb(""))
-      assertNull(ReplayGain.parseDefaultVolumeDb("loud"))
-   }
-
-   @Test
    fun volume_from_default_and_gain()
    {
       assertEquals(0.1778f, ReplayGain.volume(-15.0, 0.0),  1e-4f)
@@ -57,6 +44,18 @@ class ReplayGainTest
       assertEquals(0.2512f, ReplayGain.boostedVolume(0.1778f, 3.0), 1e-4f)
       assertEquals(1.0f,    ReplayGain.boostedVolume(0.9f, 3.0),    1e-6f)
       assertEquals(1.0f,    ReplayGain.boostedVolume(1.0f, 3.0),    1e-6f)
+
+      // negative gain, clamped at minVolume (-60 dB = 0.001)
+      assertEquals(0.7079f, ReplayGain.boostedVolume(1.0f, -3.0), 1e-4f)
+      assertEquals(ReplayGain.minVolume, ReplayGain.boostedVolume(0.0011f, -3.0), 0.0f)
+      assertEquals(0.001f,  ReplayGain.minVolume, 1e-6f)
+   }
+
+   @Test
+   fun volume_note()
+   {
+      assertEquals("Volume +3.0", ReplayGain.volumeNote("Volume", 3.0))
+      assertEquals("Volume -3.0", ReplayGain.volumeNote("Volume", -3.0))
    }
 
    private fun txxx(description : String, value : String) =

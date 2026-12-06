@@ -21,6 +21,8 @@ package org.stephe_leake.music_player_2
 import android.app.ForegroundServiceStartNotAllowedException
 import android.app.PendingIntent
 import android.content.Intent
+import android.media.AudioDeviceCallback
+import android.media.AudioDeviceInfo
 import android.media.AudioFocusRequest
 import android.media.AudioManager
 import androidx.media3.common.AudioAttributes
@@ -46,23 +48,7 @@ class PlayService : MediaSessionService()
 
    ///// Volume
 
-   private fun defaultVolumeDb() : Double
-   // The default_volume preference, in dB (< 0)
-   {
-      val prefs = PreferenceManager.getDefaultSharedPreferences(this)
-      val text  = prefs.getString(
-         getString(R.string.default_volume_key), getString(R.string.default_volume_default))!!
-
-      // PrefFragment rejects invalid values, so this should not happen; it
-      // could for a value stored before that check existed.
-      val db = ReplayGain.parseDefaultVolumeDb(text)
-      if (db == null)
-      {
-         utils.errorLog("invalid default_volume preference: $text")
-         return getString(R.string.default_volume_default).toDouble()
-      }
-      return db.toDouble()
-   }
+   private fun defaultVolumeDb() : Double = ReplayGain.defaultVolumeDb(this)
 
    // ExoPlayer.setVolume cannot boost above 1.0, so every file plays at
    // default_volume (attenuated) unless it has a TXXX:REPLAYGAIN_TRACK_GAIN
@@ -83,6 +69,44 @@ class PlayService : MediaSessionService()
 
       if (gain != null)
          player.volume = ReplayGain.volume(defaultVolumeDb(), gain)
+   }
+
+   ///// System volume per output
+
+   // The system music volume is set once each time the output route
+   // (speaker, headphones, living room) differs from the last one we
+   // applied; that includes the first play after the app starts from
+   // scratch. Otherwise the user's own volume changes are left alone.
+   private fun applyRouteVolume()
+   {
+      val prefs = PreferenceManager.getDefaultSharedPreferences(this)
+      val route = AudioRouting.currentRoute(this) ?: return
+
+      val lastKey = getString(R.string.last_audio_route_key)
+      if (prefs.getString(lastKey, null) == route.key) return
+      prefs.edit().putString(lastKey, route.key).apply()
+
+      val prefKey = AudioRouting.volumePrefKey(route)
+      val text = prefs.getString(getString(prefKey), "")!!
+      if (text.isBlank()) return
+
+      val percent = AudioRouting.parseVolumePercent(text)
+      if (percent == null)
+      {
+         // PrefFragment rejects invalid values; see defaultVolumeDb.
+         utils.errorLog("invalid system volume preference for ${route.key}: $text")
+         return
+      }
+
+      val max = audioManager.getStreamMaxVolume(AudioManager.STREAM_MUSIC)
+      audioManager.setStreamVolume(
+         AudioManager.STREAM_MUSIC, AudioRouting.volumeIndex(percent, max), 0)
+   }
+
+   private val audioDeviceCallback = object : AudioDeviceCallback()
+   {
+      override fun onAudioDevicesAdded(addedDevices : Array<out AudioDeviceInfo>) = applyRouteVolume()
+      override fun onAudioDevicesRemoved(removedDevices : Array<out AudioDeviceInfo>) = applyRouteVolume()
    }
 
    ///// Lifecycle
@@ -125,6 +149,8 @@ class PlayService : MediaSessionService()
          .build()
 
       applyDefaultVolume()
+      applyRouteVolume()
+      audioManager.registerAudioDeviceCallback(audioDeviceCallback, null)
 
       player.addListener(object : Player.Listener {
          // Reset first, so a boosted track's volume does not carry over;
@@ -139,6 +165,7 @@ class PlayService : MediaSessionService()
 
          override fun onIsPlayingChanged(isPlaying: Boolean) {
             if (isPlaying) {
+               applyRouteVolume()
                audioManager.requestAudioFocus(audioFocusRequest)
                DuckStatusBus.emit(false)
             } else if (audioFocusHandler.pausedByFocusLoss) {
@@ -185,6 +212,11 @@ class PlayService : MediaSessionService()
       if (::mediaSession.isInitialized)
          {
             mediaSession.release()
+         }
+
+      if (::audioManager.isInitialized)
+         {
+            audioManager.unregisterAudioDeviceCallback(audioDeviceCallback)
          }
 
       if (::audioFocusRequest.isInitialized)

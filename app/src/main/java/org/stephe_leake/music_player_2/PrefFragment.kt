@@ -32,10 +32,23 @@ class PrefFragment : PreferenceFragmentCompat()
        // when it is used.
        findPreference<androidx.preference.Preference>(getString(R.string.default_volume_key))
           ?.setOnPreferenceChangeListener { _, newValue ->
-             val valid = ReplayGain.parseDefaultVolumeDb(newValue.toString()) != null
+             val valid = (newValue.toString().toIntOrNull() ?: 0) < 0
              if (!valid)
                 Toast.makeText(requireContext(), R.string.default_volume_invalid, Toast.LENGTH_LONG).show()
              valid
           }
+
+       for (key in listOf(R.string.system_volume_speaker_key,
+                          R.string.system_volume_headphones_key,
+                          R.string.system_volume_living_room_key,
+                          R.string.system_volume_kitchen_key))
+          findPreference<androidx.preference.Preference>(getString(key))
+             ?.setOnPreferenceChangeListener { _, newValue ->
+                val text  = newValue.toString()
+                val valid = text.isBlank() || AudioRouting.parseVolumePercent(text) != null
+                if (!valid)
+                   Toast.makeText(requireContext(), R.string.system_volume_invalid, Toast.LENGTH_LONG).show()
+                valid
+             }
    }
 }

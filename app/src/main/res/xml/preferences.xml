@@ -119,6 +119,49 @@ write to the Free Software Foundation, 51 Franklin Street, Suite
         app:summary="@string/default_volume_summary"
         app:dialogTitle="@string/default_volume_dialog_title" />
 
+    <androidx.preference.EditTextPreference
+        app:key="@string/system_volume_speaker_key"
+        android:numeric="integer"
+        app:title="@string/system_volume_speaker_title"
+        app:summary="@string/system_volume_summary"
+        app:dialogTitle="@string/system_volume_dialog_title" />
+
+    <androidx.preference.EditTextPreference
+        app:key="@string/system_volume_headphones_key"
+        android:numeric="integer"
+        app:title="@string/system_volume_headphones_title"
+        app:summary="@string/system_volume_summary"
+        app:dialogTitle="@string/system_volume_dialog_title" />
+
+    <androidx.preference.EditTextPreference
+        app:key="@string/system_volume_living_room_key"
+        android:numeric="integer"
+        app:title="@string/system_volume_living_room_title"
+        app:summary="@string/system_volume_summary"
+        app:dialogTitle="@string/system_volume_dialog_title" />
+
+    <androidx.preference.EditTextPreference
+        app:key="@string/living_room_device_key"
+        app:defaultValue="@string/living_room_device_default"
+        android:inputType="text"
+        app:title="@string/living_room_device_title"
+        app:summary="@string/living_room_device_summary"
+        app:dialogTitle="@string/living_room_device_dialog_title" />
+
+    <androidx.preference.EditTextPreference
+        app:key="@string/system_volume_kitchen_key"
+        android:numeric="integer"
+        app:title="@string/system_volume_kitchen_title"
+        app:summary="@string/system_volume_summary"
+        app:dialogTitle="@string/system_volume_dialog_title" />
+
+    <androidx.preference.EditTextPreference
+        app:key="@string/kitchen_device_key"
+        android:inputType="text"
+        app:title="@string/kitchen_device_title"
+        app:summary="@string/kitchen_device_summary"
+        app:dialogTitle="@string/kitchen_device_dialog_title" />
+
   </androidx.preference.PreferenceCategory>
 
 </androidx.preference.PreferenceScreen>

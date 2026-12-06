@@ -33,6 +33,7 @@ import android.content.Intent
 import android.content.SharedPreferences
 import android.content.pm.PackageManager
 import android.database.Cursor
+import android.media.AudioManager
 import android.net.Uri
 import android.os.Bundle
 import android.os.Environment
@@ -97,6 +98,7 @@ import com.google.android.material.floatingactionbutton.FloatingActionButton
 import kotlinx.coroutines.guava.await
 
 import java.io.BufferedWriter
+import kotlin.math.log10
 import java.io.File
 import java.io.FilenameFilter
 import java.io.FileWriter
@@ -791,25 +793,86 @@ class MainActivity : AppCompatActivity(), SharedPreferences.OnSharedPreferenceCh
          }
    }
    
-   // Add volumeButtonGainDb to the current volume, for this track only;
-   // PlayService resets the volume when the next track starts.
-   private fun boostVolume()
+   // Add gainDb (may be negative) to the current volume, for this
+   // track only; PlayService resets the volume when the next track
+   // starts.
+   private fun adjustVolume(gainDb : Double)
    {
       val player = mediaController!!
       val old    = player.volume
 
-      if (old >= 1.0f)
+      if (gainDb > 0.0 && old >= 1.0f)
          Toast.makeText(this, R.string.volume_at_maximum, Toast.LENGTH_SHORT).show()
+      else if (gainDb < 0.0 && old <= ReplayGain.minVolume)
+         Toast.makeText(this, R.string.volume_at_minimum, Toast.LENGTH_SHORT).show()
       else
-         player.volume = ReplayGain.boostedVolume(old, ReplayGain.volumeButtonGainDb)
+         player.volume = ReplayGain.boostedVolume(old, gainDb)
+   }
+
+   // Text describing all the volume settings that apply now.
+   private fun volumeInfo() : String
+   {
+      val route = AudioRouting.currentRoute(this)
+      val prefs = PreferenceManager.getDefaultSharedPreferences(this)
+      val audio = getSystemService(AUDIO_SERVICE) as AudioManager
+
+      val routeName =
+         route?.key?.replace('_', ' ') ?: getString(R.string.volume_dialog_unknown_output)
+
+      val routePercent =
+         if (route == null) getString(R.string.volume_dialog_not_set)
+         else
+         {
+            val text = prefs.getString(getString(AudioRouting.volumePrefKey(route)), "")!!
+            if (text.isBlank()) getString(R.string.volume_dialog_not_set) else "$text%"
+         }
+
+      val systemIndex = audio.getStreamVolume(AudioManager.STREAM_MUSIC)
+      val systemMax   = audio.getStreamMaxVolume(AudioManager.STREAM_MUSIC)
+      val defaultDb   = ReplayGain.defaultVolumeDb(this)
+      val playerDb    = 20.0 * log10(mediaController!!.volume.toDouble())
+
+      return listOf(
+         getString(R.string.volume_dialog_output, routeName),
+         getString(R.string.volume_dialog_system, systemIndex, systemMax,
+                   Math.round(systemIndex * 100.0 / systemMax).toInt(), routePercent),
+         getString(R.string.volume_dialog_default, defaultDb.toInt()),
+         getString(R.string.volume_dialog_player, playerDb, playerDb - defaultDb))
+         .joinToString("\n")
+   }
+
+   private fun showVolumeDialog()
+   {
+      if (mediaController == null) return
+
+      val view = layoutInflater.inflate(R.layout.dialog_volume, null)
+      val info = view.findViewById<TextView>(R.id.volume_info)
+
+      info.text = volumeInfo()
+
+      // Each press writes a Volume note with its gain, which
+      // smm-note-change-volume applies to the file.
+      for ((id, gainDb) in listOf(R.id.volume_down to -ReplayGain.volumeButtonGainDb,
+                                  R.id.volume_up   to  ReplayGain.volumeButtonGainDb))
+         view.findViewById<Button>(id).setOnClickListener {
+            adjustVolume(gainDb)
+            writeNote(ReplayGain.volumeNote(getString(R.string.note_volume), gainDb))
+            info.text = volumeInfo()
+         }
+
+      AlertDialog.Builder(this)
+         .setTitle(R.string.volume_dialog_title)
+         .setView(view)
+         .setPositiveButton(R.string.volume_dialog_close, null)
+         .show()
    }
 
    fun onClickNote(v : View)
    {
       if (v.id == R.id.note_volume)
-         boostVolume()
-
-      writeNote((v as Button).text as String)
+         showVolumeDialog()
+      else
+         writeNote((v as Button).text as String)
    }
    
    private fun getTextViewTextScale() : Float

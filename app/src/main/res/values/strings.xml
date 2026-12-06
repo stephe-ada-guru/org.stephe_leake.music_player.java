@@ -44,6 +44,7 @@
   <string name="note_other">Other</string>
   <string name="note_volume">Volume</string>
   <string name="volume_at_maximum">volume is already at maximum</string>
+  <string name="volume_at_minimum">volume is already at minimum (-60 dB)</string>
   <string name="note_want_more">Want More</string>
 
   <!-- menu -->
@@ -152,6 +153,37 @@
   <string name="default_volume_summary">Volume for files with no REPLAYGAIN_TRACK_GAIN tag, in dB; a negative integer. A track gain tag is added to this, up to a maximum of 0 dB.</string>
   <string name="default_volume_invalid">default volume must be a negative integer (dB)</string>
   <string name="default_volume_dialog_title">set default volume (dB)</string>
+  <string name="system_volume_speaker_key">system_volume_speaker</string>
+  <string name="system_volume_speaker_title">system volume, phone speaker (%)</string>
+  <string name="system_volume_headphones_key">system_volume_headphones</string>
+  <string name="system_volume_headphones_title">system volume, headphones (%)</string>
+  <string name="system_volume_living_room_key">system_volume_living_room</string>
+  <string name="system_volume_living_room_title">system volume, living room (%)</string>
+  <string name="system_volume_summary">Music volume, percent of maximum (0 .. 100), set when playback starts on a different output than last time. Blank leaves the system volume alone.</string>
+  <string name="system_volume_invalid">system volume must be blank, or a percent from 0 to 100</string>
+  <string name="system_volume_dialog_title">set system volume (%)</string>
+  <string name="system_volume_kitchen_key">system_volume_kitchen</string>
+  <string name="system_volume_kitchen_title">system volume, kitchen (%)</string>
+  <string name="kitchen_device_key">kitchen_device</string>
+  <string name="kitchen_device_title">kitchen USB audio device</string>
+  <string name="kitchen_device_summary">Name of the kitchen USB audio adapter; blank means any USB audio device</string>
+  <string name="kitchen_device_dialog_title">set kitchen device name</string>
+  <string name="volume_dialog_title">Volume</string>
+  <string name="volume_dialog_close">Close</string>
+  <string name="volume_dialog_down">- 3 dB</string>
+  <string name="volume_dialog_up">+ 3 dB</string>
+  <string name="volume_dialog_output">Output: %1$s</string>
+  <string name="volume_dialog_system">System volume: %1$d of %2$d (%3$d%%); set for this output: %4$s</string>
+  <string name="volume_dialog_default">Default volume: %1$d dB</string>
+  <string name="volume_dialog_player">Player volume: %1$.1f dB (%2$+.1f dB from default; track gain and Volume button)</string>
+  <string name="volume_dialog_not_set">not set</string>
+  <string name="volume_dialog_unknown_output">unknown</string>
+  <string name="living_room_device_key">living_room_device</string>
+  <string name="living_room_device_default">RF-BTR319</string>
+  <string name="living_room_device_title">living room Bluetooth device</string>
+  <string name="living_room_device_summary">Bluetooth name of the living room receiver</string>
+  <string name="living_room_device_dialog_title">set living room device name</string>
+  <string name="last_audio_route_key">last_audio_route</string>
   <string name="voice">voice control</string>
 
   <!-- Do not translate, but may be locale-dependent. -->
